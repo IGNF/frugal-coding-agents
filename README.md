@@ -47,6 +47,8 @@ historique à chaque tour, quel que soit le modèle.
 
 ### Avec et sans, en un coup d'œil
 
+![Ce que l'agent relit à chaque échange, avec et sans relais](images/relais.png)
+
 À chaque échange, l'agent relit tout son contexte : la consommation, c'est la surface sous la courbe. Sans règle, un
 seul agent fait tout le travail et son contexte grossit jusqu'au bout. Avec la méthode, le même travail est fait par
 trois agents qui se passent le relais : chacun repart d'un contexte court.
