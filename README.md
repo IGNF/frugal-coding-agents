@@ -1,0 +1,61 @@
+# frugal-coding-agents
+
+Faire travailler des agents de code (Claude Code aujourd'hui, d'autres demain) en consommant beaucoup moins de quota,
+pour les mêmes résultats.
+
+## Le constat
+
+Sur un chantier de migration mené avec un coordinateur et des agents en parallèle, 99,7 % des jetons consommés sont de la
+relecture de contexte, pas du travail produit (cumul d'octobre à décembre 2026, commande `/stats` de Claude Code) :
+
+| Poste | Jetons |
+| --- | --- |
+| Contexte relu depuis le cache | 20,9 milliards |
+| Contexte écrit dans le cache | 253 millions |
+| Texte produit par le modèle | 55,5 millions |
+
+## Pourquoi
+
+À chaque tour, un agent relit toute sa conversation : consignes, fichiers lus, sorties de commandes. Si chaque tour
+ajoute à peu près la même quantité de contexte, la relecture d'un agent de n tours vaut environ c · n² / 2. Un agent de
+300 commandes relit donc environ 3 fois plus que trois agents de 100 commandes qui font le même travail. Ce qui coûte,
+c'est la durée de vie d'un contexte, pas le nombre de jetons écrits. Le principe vaut pour tout agent qui relit son
+historique à chaque tour, quel que soit le modèle.
+
+## La méthode
+
+| Règle | Ce qu'on fait | Gain attendu |
+| --- | --- | --- |
+| Agents courts avec relais | Après environ 120 commandes, l'agent enregistre son travail, écrit une note de relais (60 lignes au plus) et s'arrête ; un agent neuf repart de cette note | relecture divisée par 2 à 3 sur les grosses tâches |
+| Sorties courtes | Les longues sorties partent dans un fichier ; on ne lit que la fin ou les erreurs | des dizaines de milliers de jetons en moins à chaque tour |
+| Vérifier petit en cours de route | Un module à la fois ; la vérification complète une seule fois, à la fin | moins de sorties, moins de tours |
+| Lire par plages | Les longs fichiers lus par plages de lignes | contexte plus petit dès le départ |
+| Consigne avec liste de vérifications | Les défauts trouvés en relecture sur les tâches précédentes sont listés dans la consigne | moins d'allers-retours de correction |
+| Coordinateur sobre | Peu de tours de suivi, pas de sondage en boucle ; une session neuve chaque matin, reprise depuis le plan et les notes de relais | la session qui coordonne ne grossit plus indéfiniment |
+| Modèle adapté | Un modèle plus léger pour le mécanique (fusion, correction de CI) | coût par jeton plus bas, pas moins de jetons |
+
+À éviter : reprendre un vieil agent pour une petite correction. Il relit tout son passé à chaque tour ; un agent neuf
+avec une consigne de dix lignes coûte beaucoup moins.
+
+Les gains sont estimés à partir de la formule, pas encore mesurés sur un chantier complet. En dessous d'environ 50
+commandes, le relais coûte plus qu'il ne rapporte.
+
+## Mise en place avec Claude Code
+
+Dans `claude-code/` :
+
+- `settings.example.json` : à fusionner dans `~/.claude/settings.json` (sorties au-delà de 8 000 caractères envoyées dans
+  un fichier, barre d'état, blocage des nouveaux agents) ;
+- `hooks/statusline.sh` : la barre d'état ; elle enregistre son entrée dans `~/.claude/statusline-input.json`, qui porte
+  le pourcentage du quota de la semaine (`rate_limits.seven_day.used_percentage`) et des 5 heures, et l'affiche ;
+- `hooks/quota-guard.sh` : refuse tout nouvel agent quand la semaine dépasse `QUOTA_CAP` % (80 par défaut) ; le
+  travail déjà lancé continue.
+
+Copier les deux scripts dans `~/.claude/hooks/` et les rendre exécutables (`chmod +x`). Ils demandent `jq`.
+
+Dans `templates/` : les règles à coller dans chaque consigne d'agent et le modèle de note de relais.
+
+## Autres outils
+
+La méthode ne dépend pas de Claude Code ; seuls les réglages de `claude-code/` lui sont propres. Les adaptations pour
+d'autres agents de code sont bienvenues, dans un dossier à leur nom.

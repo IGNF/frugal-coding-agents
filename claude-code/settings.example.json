@@ -1,0 +1,16 @@
+{
+  "bashOutputMaxChars": 8000,
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/hooks/statusline.sh",
+    "refreshInterval": 60
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Workflow",
+        "hooks": [{ "type": "command", "command": "~/.claude/hooks/quota-guard.sh", "timeout": 10 }]
+      }
+    ]
+  }
+}
