@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 # Refuses to launch a new agent past a cap of the week's usage that rises as the weekly reset nears: 80 % until 44 h before it
 # (the day before, for an evening reset), 90 % until 20 h before it, 98 % after (QUOTA_CAP forces one cap). Work in flight goes on.
 input=~/.claude/statusline-input.json

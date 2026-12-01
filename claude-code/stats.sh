@@ -1,8 +1,8 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 # What each session and agent of Claude Code consumed, from its transcripts: turns, context reached, tokens re-read
 # from the cache, written to it, produced. Usage: stats.sh [project directory under ~/.claude/projects] (default: all)
 root=~/.claude/projects${1:+/$1}
-print "fichier\ttours\tcontexte max\trelu (M)\tecrit (M)\tproduit (k)\trelu/tour (k)\trelu/produit"
+printf "fichier\ttours\tcontexte max\trelu (M)\tecrit (M)\tproduit (k)\trelu/tour (k)\trelu/produit\n" >&2
 find $root -name '*.jsonl' -size +20k | while read -r f; do
   jq -rs --arg f "${f#$root/}" '
     [.[] | select(.type == "assistant") | .message.usage // empty] as $u

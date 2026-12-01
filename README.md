@@ -3,6 +3,29 @@
 Faire travailler des agents de code (Claude Code, Codex, GitHub Copilot) en consommant beaucoup moins de quota,
 pour les mêmes résultats.
 
+
+## Démarrage rapide (Claude Code, macOS ou Linux, `bash` et `jq`)
+
+```sh
+git clone https://github.com/IGNF/frugal-coding-agents.git && cd frugal-coding-agents
+
+# Mesurer d'abord : une ligne par session et par agent, les plus gourmands en tête (l'en-tête sort sur stderr)
+./claude-code/stats.sh | sort -t$'\t' -k4 -n -r | head -20 | column -t -s$'\t'
+
+# Installer la barre d'état (quota affiché) et le blocage des nouveaux agents au seuil
+mkdir -p ~/.claude/hooks
+cp claude-code/hooks/statusline.sh claude-code/hooks/quota-guard.sh ~/.claude/hooks/
+chmod +x ~/.claude/hooks/*.sh
+# puis fusionner claude-code/settings.example.json dans ~/.claude/settings.json (à la main, ou :)
+jq -s '.[0] * .[1]' ~/.claude/settings.json claude-code/settings.example.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
+```
+
+Attention : la fusion `jq` remplace une liste `hooks.PreToolUse` existante ; si vous avez déjà des hooks, fusionnez à
+la main. Le pourcentage du quota s'affiche en bas de Claude Code au tour suivant. Coller ensuite
+`templates/brief-rules.md` à la fin de chaque consigne d'agent.
+
+Codex et Copilot : voir `codex/README.md` et `copilot/README.md`.
+
 ## Le constat
 
 Sur un chantier de migration mené avec un coordinateur et des agents en parallèle, 99,7 % des jetons consommés sont de la
@@ -83,7 +106,7 @@ Trois mots suffisent pour lire les chiffres :
 - **relu** : la somme des contextes de tous les échanges. C'est ce qui consomme le quota, bien plus que ce que le
   modèle écrit.
 
-Premiers chiffres, sur un vrai chantier de développement (décembre 2026) :
+Premiers chiffres, réels, sortis de ce script sur un chantier de développement (décembre 2026) :
 
 | Type de session | Échanges | Contexte à la fin | Relu au total | Relu à chaque échange, en moyenne | Écrit par le modèle |
 | --- | --- | --- | --- | --- | --- |
