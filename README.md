@@ -12,9 +12,9 @@ git clone https://github.com/IGNF/frugal-coding-agents.git && cd frugal-coding-a
 # Mesurer d'abord : une ligne par session et par agent, les plus gourmands en tête (l'en-tête sort sur stderr)
 ./claude-code/stats.sh | sort -t$'\t' -k4 -n -r | head -20 | column -t -s$'\t'
 
-# Installer la barre d'état (quota affiché) et le blocage des nouveaux agents au seuil
+# Installer la barre d'état (quota affiché), le blocage des nouveaux agents au seuil et le relais des agents
 mkdir -p ~/.claude/hooks
-cp claude-code/hooks/statusline.sh claude-code/hooks/quota-guard.sh ~/.claude/hooks/
+cp claude-code/hooks/*.sh ~/.claude/hooks/
 chmod +x ~/.claude/hooks/*.sh
 # puis fusionner claude-code/settings.example.json dans ~/.claude/settings.json (à la main, ou :)
 jq -s '.[0] * .[1]' ~/.claude/settings.json claude-code/settings.example.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
@@ -101,6 +101,10 @@ Dans `claude-code/` :
   un fichier, barre d'état, blocage des nouveaux agents) ;
 - `hooks/statusline.sh` : la barre d'état ; elle enregistre son entrée dans `~/.claude/statusline-input.json`, qui porte
   le pourcentage du quota de la semaine (`rate_limits.seven_day.used_percentage`) et des 5 heures, et l'affiche ;
+- `hooks/relay-guard.sh` : compte les commandes de chaque agent (la conversation principale n'est pas comptée) ; à 100
+  il lui rappelle de préparer sa note de relais, à partir de 120 il lui demande après chaque commande de s'arrêter au
+  prochain point cohérent, d'enregistrer son travail, d'écrire la note et de rendre la main (`RELAY_WARN`,
+  `RELAY_STOP` pour changer les seuils). C'est la règle du relais appliquée automatiquement ;
 - `hooks/quota-guard.sh` : refuse tout nouvel agent au-delà d'un seuil qui monte à l'approche du renouvellement
   hebdomadaire (80 % jusqu'à 44 h avant, 90 % jusqu'à 20 h avant, 98 % ensuite ; `QUOTA_CAP` impose un seuil fixe) ; le
   travail déjà lancé continue.

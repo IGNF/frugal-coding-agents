@@ -9,7 +9,25 @@
     "PreToolUse": [
       {
         "matcher": "Agent|Workflow",
-        "hooks": [{ "type": "command", "command": "~/.claude/hooks/quota-guard.sh", "timeout": 10 }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/quota-guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/relay-guard.sh",
+            "timeout": 10
+          }
+        ]
       }
     ]
   }
