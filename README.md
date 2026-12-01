@@ -28,7 +28,7 @@ Codex et Copilot : voir `codex/README.md` et `copilot/README.md`.
 
 ## Le constat
 
-Sur un chantier de migration mené avec un coordinateur et des agents en parallèle, 99,7 % des jetons consommés sont de la
+Sur un projet mené avec une conversation de pilotage et des agents en parallèle, 99,7 % des jetons consommés sont de la
 relecture de contexte, pas du travail produit (cumul d'octobre à décembre 2026, relevé par la commande `/stats` de Claude Code) :
 
 | Poste | Jetons |
@@ -80,7 +80,7 @@ chaque agent sont comprises dans les 20 000 jetons de départ.
 À éviter : reprendre un vieil agent pour une petite correction. Il relit tout son passé à chaque tour ; un agent neuf
 avec une consigne de dix lignes coûte beaucoup moins.
 
-Les gains sont estimés à partir de la formule, pas encore mesurés sur un chantier complet. En dessous d'environ 50
+Les gains sont estimés à partir de la formule, pas encore mesurés à travail égal. En dessous d'environ 50
 commandes, le relais coûte plus qu'il ne rapporte.
 
 ## Selon l'outil
@@ -126,7 +126,7 @@ Trois mots suffisent pour lire les chiffres :
 - **relu** : la somme des contextes de tous les échanges. C'est ce qui consomme le quota, bien plus que ce que le
   modèle écrit.
 
-Premiers chiffres, réels, sortis de ce script sur un chantier de développement (décembre 2026) :
+Premiers chiffres, réels, sortis de ce script sur un projet de développement (décembre 2026) :
 
 | Type de session | Échanges | Contexte à la fin | Relu au total | Relu à chaque échange, en moyenne | Écrit par le modèle |
 | --- | --- | --- | --- | --- | --- |
