@@ -69,3 +69,21 @@ Copier les deux scripts dans `~/.claude/hooks/` et les rendre exécutables (`chm
 
 La méthode ne dépend d'aucun outil ; seuls les réglages des dossiers lui sont propres. Les adaptations pour d'autres
 agents de code sont bienvenues, dans un dossier à leur nom.
+
+## Mesurer
+
+`claude-code/stats.sh` lit les journaux de Claude Code (`~/.claude/projects/`) et sort, pour chaque session et chaque
+agent : nombre de tours, contexte atteint, jetons relus depuis le cache, écrits, produits, relus par tour et par jeton
+produit. Le comparer avant et après la méthode, sur des tâches de taille voisine.
+
+Premiers chiffres (décembre 2026, chantier de migration) :
+
+| Cas | Tours | Contexte max | Relu | Relu par tour |
+| --- | --- | --- | --- | --- |
+| Session de coordination la plus longue | 17 917 | 967 000 | 7,45 milliards | 415 000 |
+| Agent de portage sans règle | 490 | 508 000 | 159 millions | 324 000 |
+| Agent de portage avec relais à ~120 commandes | 190 | 264 000 | 36 millions | 189 000 |
+
+La plus grosse dépense n'est pas chez les agents : c'est la session de coordination qui dure des jours et relit près
+d'un million de jetons de contexte à chaque tour. D'où la règle de repartir d'une session neuve chaque jour. Ces chiffres
+ne sont pas une mesure contrôlée (les tâches diffèrent) ; une mesure à travail égal reste à faire.
