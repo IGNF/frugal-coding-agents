@@ -45,6 +45,26 @@ ajoute à peu près la même quantité de contexte, la relecture d'un agent de n
 c'est la durée de vie d'un contexte, pas le nombre de jetons écrits. Le principe vaut pour tout agent qui relit son
 historique à chaque tour, quel que soit le modèle.
 
+### Avec et sans, en un coup d'œil
+
+À chaque échange, l'agent relit tout son contexte : la consommation, c'est la surface sous la courbe. Sans règle, un
+seul agent fait tout le travail et son contexte grossit jusqu'au bout. Avec la méthode, le même travail est fait par
+trois agents qui se passent le relais : chacun repart d'un contexte court.
+
+```mermaid
+xychart-beta
+    title "Contexte relu à chaque échange (milliers de jetons)"
+    x-axis "Échanges" [0, 40, 80, 120, 160, 200, 240, 280, 320, 360, 400, 440, 480]
+    y-axis "Milliers de jetons" 0 --> 520
+    line [20, 60, 100, 140, 180, 220, 260, 300, 340, 380, 420, 460, 500]
+    line [20, 60, 100, 140, 20, 60, 100, 140, 20, 60, 100, 140, 20]
+```
+
+Ligne haute : sans règle, un agent de 480 échanges (surface : environ 130 millions de jetons relus). Ligne en dents de
+scie : avec relais tous les 160 échanges (environ 48 millions), soit 2,7 fois moins pour le même travail. Les pentes
+sont celles mesurées sur les agents du tableau « Mesurer » ; la note de relais et la consigne relues au départ de
+chaque agent sont comprises dans les 20 000 jetons de départ.
+
 ## La méthode
 
 | Règle | Ce qu'on fait | Gain attendu |
