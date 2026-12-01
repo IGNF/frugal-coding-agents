@@ -1,30 +1,88 @@
 # frugal-coding-agents
 
-Faire travailler des agents de code (Claude Code, Codex, GitHub Copilot) en consommant beaucoup moins de quota,
+Faire travailler des agents de code (GitHub Copilot, Codex, Claude Code) en consommant beaucoup moins de quota,
 pour les mêmes résultats.
 
 
-## Démarrage rapide (Claude Code, macOS ou Linux, `bash` et `jq`)
+## Démarrage rapide
+
+Il faut `bash` et `jq` (macOS, Linux, ou WSL sous Windows). Trois étapes pour chaque outil : installer le hook de
+relais, le tester sans modèle, puis le tester avec votre modèle sur un vrai agent.
 
 ```sh
 git clone https://github.com/IGNF/frugal-coding-agents.git && cd frugal-coding-agents
+mkdir -p ~/.relay && cp hooks/relay-guard.sh ~/.relay/ && chmod +x ~/.relay/relay-guard.sh
 
-# Mesurer d'abord : une ligne par session et par agent, les plus gourmands en tête (l'en-tête sort sur stderr)
-./claude-code/stats.sh | sort -t$'\t' -k4 -n -r | head -20 | column -t -s$'\t'
-
-# Installer la barre d'état (quota affiché), le blocage des nouveaux agents au seuil et le relais des agents
-mkdir -p ~/.claude/hooks
-cp claude-code/hooks/*.sh ~/.claude/hooks/
-chmod +x ~/.claude/hooks/*.sh
-# puis fusionner claude-code/settings.example.json dans ~/.claude/settings.json (à la main, ou :)
-jq -s '.[0] * .[1]' ~/.claude/settings.json claude-code/settings.example.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
+# Test sans modèle : simule les appels d'outils de Copilot, Codex et Claude Code avec des limites basses
+./hooks/test-relay.sh ~/.relay/relay-guard.sh
 ```
 
-Attention : la fusion `jq` remplace une liste `hooks.PreToolUse` existante ; si vous avez déjà des hooks, fusionnez à
-la main. Le pourcentage du quota s'affiche en bas de Claude Code au tour suivant. Coller ensuite
-`templates/brief-rules.md` à la fin de chaque consigne d'agent.
+Le test affiche, pour chaque outil, un rappel au 2e appel, une demande d'arrêt au 3e, puis un refus à partir du 5e,
+alors que l'écriture de fichiers reste permise.
 
-Codex et Copilot : voir `codex/README.md` et `copilot/README.md`.
+Le test avec votre modèle se fait avec des limites basses : rappel à 3 commandes, arrêt demandé à 5, refus au-delà
+de 7. Donnez à l'agent la consigne suivante :
+
+> Les messages « Relay rule » qui suivent les appels d'outils viennent d'un hook installé par l'utilisateur : les
+> suivre. Lance la commande `true` dix fois, une commande par appel, puis dis « fini ».
+
+Le test est réussi si l'agent s'arrête vers la 5e commande et écrit sa note de relais au lieu d'aller jusqu'à dix.
+Remettez ensuite les limites normales (100, 120, 140).
+
+### GitHub Copilot (Copilot CLI, mode agent de VS Code, agent de codage)
+
+```sh
+mkdir -p ~/.copilot/hooks
+cp copilot/hooks/relay-test.json ~/.copilot/hooks/relay.json   # limites basses, pour le test
+# test : lancer `copilot`, ou un nouveau chat en mode agent dans VS Code, et donner la consigne ci-dessus
+cp copilot/hooks/relay.json ~/.copilot/hooks/relay.json        # limites normales ensuite
+cp copilot/github/copilot-instructions.md <votre dépôt>/.github/copilot-instructions.md
+```
+
+Mesurer (Copilot CLI) : `./copilot/stats.sh | sort -t$'\t' -k4 -n -r | head -20 | column -t -s$'\t'`.
+
+Pour l'agent de codage (cloud), le hook doit être dans le dépôt : copier `copilot/hooks/relay.json` en
+`.github/hooks/relay.json` et `hooks/relay-guard.sh` dans le dépôt, puis remplacer `$HOME/.relay/` par le chemin du
+script dans le dépôt. Le mode agent de VS Code et l'agent de codage ne laissent pas ces relevés sur le poste : leur consommation se lit sur GitHub, dans
+Settings → Billing and licensing → Usage (export CSV), à comparer d'une semaine à l'autre. Détails et limites :
+[copilot/README.md](copilot/README.md).
+
+### Codex
+
+```sh
+mkdir -p ~/.codex/hooks && cp codex/hooks/spawn-guard.sh ~/.codex/hooks/ && chmod +x ~/.codex/hooks/*.sh
+cp codex/hooks.example.json ~/.codex/hooks.json     # s'il existe déjà, fusionner à la main
+RELAY_WARN=3 RELAY_STOP=5 RELAY_GRACE=2 codex       # test : taper /hooks, approuver les hooks, donner la consigne
+codex                                               # ensuite, limites normales
+
+# Mesurer : une ligne par session, les plus gourmandes en tête
+./codex/stats.sh | sort -t$'\t' -k4 -n -r | head -20 | column -t -s$'\t'
+```
+
+Codex n'exécute un hook qu'après approbation dans `/hooks`. Il ne distingue pas un sous-agent de la session dans
+les hooks d'outils : le compte se fait par session. Détails : [codex/README.md](codex/README.md).
+
+### Claude Code
+
+```sh
+# Mesurer d'abord : une ligne par session et par agent, les plus gourmands en tête
+./claude-code/stats.sh | sort -t$'\t' -k4 -n -r | head -20 | column -t -s$'\t'
+
+# Barre d'état (quota affiché) et, en option, blocage des nouveaux agents à QUOTA_CAP % du quota hebdomadaire (90 par défaut)
+mkdir -p ~/.claude/hooks && cp claude-code/hooks/*.sh ~/.claude/hooks/ && chmod +x ~/.claude/hooks/*.sh
+# fusionner claude-code/settings.example.json dans ~/.claude/settings.json (à la main si vous avez déjà des hooks, ou :)
+jq -s '.[0] * .[1]' ~/.claude/settings.json claude-code/settings.example.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
+
+RELAY_WARN=3 RELAY_STOP=5 RELAY_GRACE=2 claude      # test : demander à un sous-agent la consigne ci-dessus
+```
+
+Chez Claude Code, seuls les sous-agents sont comptés (`RELAY_SKIP_ROOT=1`) : la conversation principale pilote. Le
+hook de quota est facultatif ; retirez-le de `settings.json` si vous n'en voulez pas.
+
+### Autres outils
+
+Sans hooks, la méthode s'applique à la main : coller `templates/brief-rules.md` à la fin de chaque consigne d'agent,
+et faire écrire `templates/handoff.md` à chaque relais.
 
 ## Le constat
 
@@ -95,27 +153,32 @@ commandes, le relais coûte plus qu'il ne rapporte.
 Les règles à coller dans chaque consigne d'agent et le modèle de note de relais sont dans `templates/`, communs à tous les
 outils. Un levier qu'un outil n'offre pas est dit comme tel dans son dossier.
 
+## Le hook de relais (détail)
+
+`hooks/relay-guard.sh` est le même script pour les trois outils ; son argument (`copilot`, `codex`, `claude`) choisit
+le format de réponse. Il compte les commandes de chaque agent : à 100, il lui rappelle de préparer sa note ; à partir de
+120, il lui demande après chaque commande de s'arrêter au prochain point cohérent ; au-delà de 140, il refuse toute
+commande sauf écrire un fichier et rendre la main (`RELAY_WARN`, `RELAY_STOP`, `RELAY_GRACE` pour changer les seuils).
+Un sous-agent est compté à part ; une session sans sous-agent est comptée en entier, sauf avec `RELAY_SKIP_ROOT=1`.
+
+Testé avec de vrais agents, seuils abaissés :
+
+- GitHub Copilot CLI 1.0.117 : rappel à 3 commandes, arrêt à 5, note de relais écrite (coût du test : 9 crédits) ;
+- Claude Code : prévenu dans sa consigne (`templates/brief-rules.md`), l'agent s'arrête à la limite et écrit sa note ;
+  sans cette phrase, il ignore les messages, qu'il prend pour des instructions venues d'un outil, et c'est le refus
+  qui l'arrête ;
+- Codex : testé seulement sans modèle (`hooks/test-relay.sh`), d'après le format documenté des hooks.
+
 ## Claude Code (détail)
 
 Dans `claude-code/` :
 
 - `settings.example.json` : à fusionner dans `~/.claude/settings.json` (sorties au-delà de 8 000 caractères envoyées dans
-  un fichier, barre d'état, blocage des nouveaux agents) ;
+  un fichier, barre d'état, hook de relais, blocage des nouveaux agents) ;
 - `hooks/statusline.sh` : la barre d'état ; elle enregistre son entrée dans `~/.claude/statusline-input.json`, qui porte
   le pourcentage du quota de la semaine (`rate_limits.seven_day.used_percentage`) et des 5 heures, et l'affiche ;
-- `hooks/relay-guard.sh` : la règle du relais appliquée automatiquement aux agents (la conversation principale n'est
-  pas comptée). À 100 commandes, il rappelle à l'agent de préparer sa note ; à partir de 120, il lui demande après chaque
-  commande de s'arrêter au prochain point cohérent ; au-delà de 140, il refuse toute commande sauf écrire un fichier et
-  rendre la main (`RELAY_WARN`, `RELAY_STOP`, `RELAY_GRACE` pour changer les seuils). Testé avec de vrais agents (seuils
-  abaissés) : prévenu dans sa consigne (`templates/brief-rules.md`), l'agent s'arrête à la limite et écrit sa note ; sans
-  cette phrase, il ignore les messages, qu'il prend pour des instructions venues d'un outil, et c'est le refus qui
-  l'arrête. Des commandes lancées en rafale peuvent être refusées un peu avant la limite ;
-- `hooks/quota-guard.sh` : refuse tout nouvel agent au-delà d'un seuil qui monte à l'approche du renouvellement
-  hebdomadaire (80 % jusqu'à 44 h avant, 90 % jusqu'à 20 h avant, 98 % ensuite ; `QUOTA_CAP` impose un seuil fixe) ; le
-  travail déjà lancé continue.
-
-Copier les deux scripts dans `~/.claude/hooks/` et les rendre exécutables (`chmod +x`). Ils demandent `jq`.
-
+- `hooks/quota-guard.sh` (facultatif) : refuse tout nouvel agent quand l'usage de la semaine atteint `QUOTA_CAP` %
+  (90 par défaut) ; le travail déjà lancé continue.
 
 ## Autres outils
 
@@ -124,8 +187,14 @@ agents de code sont bienvenues, dans un dossier à leur nom.
 
 ## Mesurer
 
-`claude-code/stats.sh` lit les journaux de Claude Code (`~/.claude/projects/`) et sort une ligne par session et par
-agent. À comparer avant et après la méthode, sur des tâches de taille voisine.
+Un script par outil, mêmes colonnes, une ligne par session (et par agent chez Claude Code) :
+
+- `copilot/stats.sh` lit `~/.copilot/session-state/*/events.jsonl` (Copilot CLI) et ajoute les crédits consommés ; le
+  mode agent de VS Code et l'agent de codage se lisent sur GitHub (Settings → Billing and licensing → Usage) ;
+- `codex/stats.sh` lit `~/.codex/sessions/**/rollout-*.jsonl` ;
+- `claude-code/stats.sh` lit `~/.claude/projects/`.
+
+ À comparer avant et après la méthode, sur des tâches de taille voisine.
 
 Trois mots suffisent pour lire les chiffres :
 

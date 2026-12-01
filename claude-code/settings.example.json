@@ -22,7 +22,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/relay-guard.sh",
+            "command": "RELAY_SKIP_ROOT=1 $HOME/.relay/relay-guard.sh claude",
             "timeout": 10
           }
         ]
@@ -34,7 +34,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/relay-guard.sh",
+            "command": "RELAY_SKIP_ROOT=1 $HOME/.relay/relay-guard.sh claude",
             "timeout": 10
           }
         ]

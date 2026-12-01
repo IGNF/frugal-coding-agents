@@ -27,13 +27,20 @@ valeurs numériques des exemples sont des points de départ, pas des mesures.
 | Blocage d'une action avant exécution | Hooks `PreToolUse` (dans `config.toml` ou `hooks.json`) : refus par JSON `permissionDecision: "deny"` ou code de sortie 2. Le filtre `spawn_agent` (alias `Agent`) vise le lancement d'un sous-agent | [Hooks](https://developers.openai.com/codex/hooks) |
 | Prévenir qu'un agent a fini | `notify` (commande qui reçoit un JSON) | [Référence de config](https://developers.openai.com/codex/config-reference) |
 
+## Relais automatique
+
+`hooks.example.json` branche `hooks/relay-guard.sh` (à la racine du dépôt) sur `PreToolUse` et `PostToolUse` ; Codex
+demande d'approuver les hooks dans `/hooks` avant de les exécuter. Les hooks d'outils de Codex ne disent pas si l'appel
+vient d'un sous-agent : le compte se fait par session. Testé sans modèle seulement (`hooks/test-relay.sh`).
+[Hooks](https://learn.chatgpt.com/docs/hooks)
+
 ## Ce que Codex ne permet pas (d'après la documentation)
 
 - Pas de blocage à un seuil de quota : l'entrée d'un hook `PreToolUse` ne contient ni limite ni usage (les jetons
   n'apparaissent que dans l'événement `PostModelRequest`). `hooks/spawn-guard.sh` plafonne seulement le nombre de
   sous-agents par session ; il ne sait rien du quota restant.
-- Pas de lecture de l'usage par un script : `/status`, `/usage` et `/statusline` sont des commandes interactives ; la
-  documentation consultée ne montre aucune commande ni aucun fichier d'usage destiné à un script. La barre d'état de
+- Lecture de l'usage : `stats.sh` lit les jetons des événements `token_count` des fichiers de session
+  (`~/.codex/sessions/**/rollout-*.jsonl`) ; ce format n'est pas documenté et peut changer d'une version à l'autre. La barre d'état de
   Claude Code qui écrit son entrée dans un fichier n'a donc pas d'équivalent documenté. Les identifiants des éléments de
   `tui.status_line` ne sont pas repris ici : choisir ses éléments avec `/statusline`.
 - Effet de `tool_output_token_limit` non précisé : la page de référence le décrit comme le budget de stockage de chaque

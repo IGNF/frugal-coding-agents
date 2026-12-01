@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      { "type": "command", "bash": "$HOME/.relay/relay-guard.sh copilot", "timeoutSec": 10 }
+    ],
+    "PostToolUse": [
+      { "type": "command", "bash": "$HOME/.relay/relay-guard.sh copilot", "timeoutSec": 10 }
+    ]
+  }
+}

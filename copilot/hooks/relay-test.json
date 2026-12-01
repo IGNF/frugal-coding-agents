@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "bash": "$HOME/.relay/relay-guard.sh copilot",
+        "timeoutSec": 10,
+        "env": {
+          "RELAY_WARN": "3",
+          "RELAY_STOP": "5",
+          "RELAY_GRACE": "2"
+        }
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "bash": "$HOME/.relay/relay-guard.sh copilot",
+        "timeoutSec": 10,
+        "env": {
+          "RELAY_WARN": "3",
+          "RELAY_STOP": "5",
+          "RELAY_GRACE": "2"
+        }
+      }
+    ]
+  }
+}

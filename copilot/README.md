@@ -65,18 +65,19 @@ revue de code. Utile pour ne charger les règles d'un langage que là où elles 
 
 ## Ce que Copilot ne permet pas (d'après la documentation consultée)
 
-- Pas de crochet qui bloque le lancement d'un agent à un seuil : la documentation consultée ne montre ni hook de ce type
-  pour le mode agent de VS Code ni pour l'agent de codage. Les seuls freins sont les budgets (côté compte) et la limite de
-  session de Copilot CLI.
+- Le relais automatique passe par les hooks (Copilot CLI, mode agent de VS Code, agent de codage) :
+  `hooks/relay.json` appelle `hooks/relay-guard.sh` à la racine du dépôt (voir le README racine). Testé sur Copilot CLI
+  1.0.117. Pour l'agent de codage, le hook doit être dans le dépôt (`.github/hooks/`), et une session dure 59 minutes
+  au plus. [Référence des hooks](https://docs.github.com/en/copilot/reference/hooks-reference)
+- Pas de hook qui bloque le lancement d'un agent à un seuil de quota : les seuls freins sont les budgets (côté compte) et
+  la limite de session de Copilot CLI.
 - Pas de limite de session pour le mode agent de VS Code ni pour l'agent de codage : elle n'existe que dans Copilot CLI
   et le SDK.
-- Pas de lecture de l'usage par un script ni de barre d'état locale : l'usage se lit sur la page de facturation
+- Lecture de l'usage : Copilot CLI enregistre les jetons et les crédits de chaque requête dans
+  `~/.copilot/session-state/<session>/events.jsonl`, que lit `stats.sh` ; pour le reste, la page de facturation
   (interface web ou rapport téléchargé).
 - Pas de réglage documenté pour borner la taille des sorties de commandes dans l'IDE : garder la règle « sortie dans un
   fichier » dans les consignes.
-- Pas de relais automatique : l'agent de codage travaille par session (59 minutes au plus pour les sessions fondées sur
-  GitHub Actions) ; c'est à vous de découper les tâches et de lancer une session neuve avec la note de relais.
-  [À propos de l'agent de codage](https://docs.github.com/en/copilot/concepts/agents/cloud-agent/about-cloud-agent)
 
 ## Réglages VS Code
 

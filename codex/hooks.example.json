@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "$HOME/.relay/relay-guard.sh codex", "timeout": 10 } ] },
+      { "matcher": "spawn_agent", "hooks": [ { "type": "command", "command": "$HOME/.codex/hooks/spawn-guard.sh", "timeout": 10 } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "$HOME/.relay/relay-guard.sh codex", "timeout": 10 } ] }
+    ]
+  }
+}
