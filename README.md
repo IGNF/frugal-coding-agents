@@ -101,10 +101,13 @@ Dans `claude-code/` :
   un fichier, barre d'état, blocage des nouveaux agents) ;
 - `hooks/statusline.sh` : la barre d'état ; elle enregistre son entrée dans `~/.claude/statusline-input.json`, qui porte
   le pourcentage du quota de la semaine (`rate_limits.seven_day.used_percentage`) et des 5 heures, et l'affiche ;
-- `hooks/relay-guard.sh` : compte les commandes de chaque agent (la conversation principale n'est pas comptée) ; à 100
-  il lui rappelle de préparer sa note de relais, à partir de 120 il lui demande après chaque commande de s'arrêter au
-  prochain point cohérent, d'enregistrer son travail, d'écrire la note et de rendre la main (`RELAY_WARN`,
-  `RELAY_STOP` pour changer les seuils). C'est la règle du relais appliquée automatiquement ;
+- `hooks/relay-guard.sh` : la règle du relais appliquée automatiquement aux agents (la conversation principale n'est
+  pas comptée). À 100 commandes, il rappelle à l'agent de préparer sa note ; à partir de 120, il lui demande après chaque
+  commande de s'arrêter au prochain point cohérent ; au-delà de 140, il refuse toute commande sauf écrire un fichier et
+  rendre la main (`RELAY_WARN`, `RELAY_STOP`, `RELAY_GRACE` pour changer les seuils). Testé avec de vrais agents (seuils
+  abaissés) : prévenu dans sa consigne (`templates/brief-rules.md`), l'agent s'arrête à la limite et écrit sa note ; sans
+  cette phrase, il ignore les messages, qu'il prend pour des instructions venues d'un outil, et c'est le refus qui
+  l'arrête. Des commandes lancées en rafale peuvent être refusées un peu avant la limite ;
 - `hooks/quota-guard.sh` : refuse tout nouvel agent au-delà d'un seuil qui monte à l'approche du renouvellement
   hebdomadaire (80 % jusqu'à 44 h avant, 90 % jusqu'à 20 h avant, 98 % ensuite ; `QUOTA_CAP` impose un seuil fixe) ; le
   travail déjà lancé continue.
