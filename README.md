@@ -1,12 +1,12 @@
 # frugal-coding-agents
 
-Faire travailler des agents de code (Claude Code aujourd'hui, d'autres demain) en consommant beaucoup moins de quota,
+Faire travailler des agents de code (Claude Code, Codex, GitHub Copilot) en consommant beaucoup moins de quota,
 pour les mêmes résultats.
 
 ## Le constat
 
 Sur un chantier de migration mené avec un coordinateur et des agents en parallèle, 99,7 % des jetons consommés sont de la
-relecture de contexte, pas du travail produit (cumul d'octobre à décembre 2026, commande `/stats` de Claude Code) :
+relecture de contexte, pas du travail produit (cumul d'octobre à décembre 2026, relevé par la commande `/stats` de Claude Code) :
 
 | Poste | Jetons |
 | --- | --- |
@@ -40,7 +40,17 @@ avec une consigne de dix lignes coûte beaucoup moins.
 Les gains sont estimés à partir de la formule, pas encore mesurés sur un chantier complet. En dessous d'environ 50
 commandes, le relais coûte plus qu'il ne rapporte.
 
-## Mise en place avec Claude Code
+## Selon l'outil
+
+- [`claude-code/`](claude-code/) : réglages, barre d'état et blocage des nouveaux agents à un seuil de quota.
+- [`codex/`](codex/) : `AGENTS.md`, `config.toml`, plafond de sous-agents ; pas de blocage au quota.
+- [`copilot/`](copilot/) : instructions, agent personnalisé, limite de session de Copilot CLI ; facturation en crédits
+  depuis juin 2026.
+
+Les règles à coller dans chaque consigne d'agent et le modèle de note de relais sont dans `templates/`, communs à tous les
+outils. Un levier qu'un outil n'offre pas est dit comme tel dans son dossier.
+
+## Claude Code (détail)
 
 Dans `claude-code/` :
 
@@ -54,9 +64,8 @@ Dans `claude-code/` :
 
 Copier les deux scripts dans `~/.claude/hooks/` et les rendre exécutables (`chmod +x`). Ils demandent `jq`.
 
-Dans `templates/` : les règles à coller dans chaque consigne d'agent et le modèle de note de relais.
 
 ## Autres outils
 
-La méthode ne dépend pas de Claude Code ; seuls les réglages de `claude-code/` lui sont propres. Les adaptations pour
-d'autres agents de code sont bienvenues, dans un dossier à leur nom.
+La méthode ne dépend d'aucun outil ; seuls les réglages des dossiers lui sont propres. Les adaptations pour d'autres
+agents de code sont bienvenues, dans un dossier à leur nom.

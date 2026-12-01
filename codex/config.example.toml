@@ -1,0 +1,40 @@
+# À fusionner dans ~/.codex/config.toml (ou dans <dépôt>/.codex/config.toml pour un seul projet).
+# Référence des clés : https://developers.openai.com/codex/config-reference
+
+# Modèle et effort de raisonnement par défaut. Un effort plus haut consomme plus ; ne le monter que pour les tâches
+# difficiles. Les valeurs acceptées dépendent du modèle et du client (voir /model).
+# model = "<modèle>"
+model_reasoning_effort = "medium"
+
+# Plafond, en jetons, de chaque sortie d'outil gardée dans l'historique : une sortie plus longue est tronquée avant
+# d'être relue à chaque tour. La valeur est un point de départ à ajuster.
+tool_output_token_limit = 4000
+
+# Compactage automatique de l'historique au-delà de ce nombre de jetons (valeur à ajuster selon le modèle ;
+# sans cette clé, Codex applique la valeur par défaut du modèle).
+# model_auto_compact_token_limit = 120000
+
+# Taille maximale lue dans les fichiers AGENTS.md (32 Kio par défaut).
+# project_doc_max_bytes = 32768
+
+# Sous-agents : limiter leur nombre en parallèle et leur donner un modèle plus léger pour le mécanique.
+[agents]
+max_concurrent_threads_per_session = 2
+# default_subagent_model = "<modèle léger>"
+# default_subagent_reasoning_effort = "low"
+
+# Commande lancée à la fin d'un tour, avec un JSON en argument (voir la référence) : peut servir à signaler qu'un agent
+# a fini sans le surveiller.
+# notify = ["/chemin/vers/script"]
+
+# Blocage du lancement de sous-agents : voir hooks/spawn-guard.sh. Ce n'est pas un blocage au quota (les hooks de
+# Codex ne reçoivent pas l'usage), seulement un plafond du nombre de sous-agents par session.
+# https://developers.openai.com/codex/hooks
+[[hooks.PreToolUse]]
+matcher = "^spawn_agent$"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = "~/.codex/hooks/spawn-guard.sh"
+timeout = 10
+statusMessage = "Contrôle du nombre de sous-agents"
