@@ -72,18 +72,31 @@ agents de code sont bienvenues, dans un dossier à leur nom.
 
 ## Mesurer
 
-`claude-code/stats.sh` lit les journaux de Claude Code (`~/.claude/projects/`) et sort, pour chaque session et chaque
-agent : nombre de tours, contexte atteint, jetons relus depuis le cache, écrits, produits, relus par tour et par jeton
-produit. Le comparer avant et après la méthode, sur des tâches de taille voisine.
+`claude-code/stats.sh` lit les journaux de Claude Code (`~/.claude/projects/`) et sort une ligne par session et par
+agent. À comparer avant et après la méthode, sur des tâches de taille voisine.
 
-Premiers chiffres (décembre 2026, chantier de migration) :
+Trois mots suffisent pour lire les chiffres :
 
-| Cas | Tours | Contexte max | Relu | Relu par tour |
-| --- | --- | --- | --- | --- |
-| Session de coordination la plus longue | 17 917 | 967 000 | 7,45 milliards | 415 000 |
-| Agent de portage sans règle | 490 | 508 000 | 159 millions | 324 000 |
-| Agent de portage avec relais à ~120 commandes | 190 | 264 000 | 36 millions | 189 000 |
+- **échange** : un aller-retour avec le modèle (il lit, puis répond ou lance une commande) ;
+- **contexte** : tout ce que le modèle a sous les yeux à cet échange (consignes, fichiers lus, sorties de commandes,
+  conversation passée), compté en jetons (un jeton ≈ ¾ de mot) ;
+- **relu** : la somme des contextes de tous les échanges. C'est ce qui consomme le quota, bien plus que ce que le
+  modèle écrit.
 
-La plus grosse dépense n'est pas chez les agents : c'est la session de coordination qui dure des jours et relit près
-d'un million de jetons de contexte à chaque tour. D'où la règle de repartir d'une session neuve chaque jour. Ces chiffres
-ne sont pas une mesure contrôlée (les tâches diffèrent) ; une mesure à travail égal reste à faire.
+Premiers chiffres, sur un vrai chantier de développement (décembre 2026) :
+
+| Type de session | Échanges | Contexte à la fin | Relu au total | Relu à chaque échange, en moyenne | Écrit par le modèle |
+| --- | --- | --- | --- | --- | --- |
+| Une conversation gardée ouverte plusieurs jours pour piloter le travail | 17 900 | 967 000 jetons | 7,5 milliards de jetons | 415 000 jetons | 14,6 millions de jetons |
+| Un agent chargé d'une grosse tâche, sans règle | 490 | 508 000 jetons | 159 millions de jetons | 324 000 jetons | 371 000 jetons |
+| Un agent chargé d'une tâche comparable, arrêté vers 120 commandes avec une note de relais | 190 | 264 000 jetons | 36 millions de jetons | 189 000 jetons | 138 000 jetons |
+
+Ce qu'on en tire :
+
+- le modèle relit 300 à 500 fois plus qu'il n'écrit ;
+- plus une conversation dure, plus chaque échange coûte : la conversation de pilotage relit près d'un million de jetons
+  à chaque message, même pour répondre « oui » ;
+- la plus grosse économie est donc de repartir d'une conversation neuve souvent (chaque jour, ou à chaque tâche), en
+  lui donnant une note de reprise courte plutôt que tout l'historique.
+
+Réserve : les tâches comparées ne sont pas identiques ; une mesure à travail égal reste à faire.
