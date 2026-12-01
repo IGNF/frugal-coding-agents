@@ -48,7 +48,8 @@ Dans `claude-code/` :
   un fichier, barre d'état, blocage des nouveaux agents) ;
 - `hooks/statusline.sh` : la barre d'état ; elle enregistre son entrée dans `~/.claude/statusline-input.json`, qui porte
   le pourcentage du quota de la semaine (`rate_limits.seven_day.used_percentage`) et des 5 heures, et l'affiche ;
-- `hooks/quota-guard.sh` : refuse tout nouvel agent quand la semaine dépasse `QUOTA_CAP` % (80 par défaut) ; le
+- `hooks/quota-guard.sh` : refuse tout nouvel agent au-delà d'un seuil qui monte à l'approche du renouvellement
+  hebdomadaire (80 % jusqu'à 44 h avant, 90 % jusqu'à 20 h avant, 98 % ensuite ; `QUOTA_CAP` impose un seuil fixe) ; le
   travail déjà lancé continue.
 
 Copier les deux scripts dans `~/.claude/hooks/` et les rendre exécutables (`chmod +x`). Ils demandent `jq`.
